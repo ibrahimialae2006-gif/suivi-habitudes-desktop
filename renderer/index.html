@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+  />
+  <title>Suivi d'Habitudes</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- En-tête -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1>Suivi d'Habitudes</h1>
+          <p class="subtitle">Suivi quotidien simple, clair et enregistré sur votre ordinateur</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="saveStatus" class="save-pill" title="Enregistrement automatique local">
+          <span class="save-dot"></span>
+          <span id="saveStatusText">Enregistré localement</span>
+        </span>
+        <button id="exportBtn" class="btn btn-secondary" type="button" title="Exporter vos données en fichier JSON">
+          Exporter JSON
+        </button>
+        <button id="importBtn" class="btn btn-secondary" type="button" title="Importer une sauvegarde JSON">
+          Importer JSON
+        </button>
+        <input id="fallbackImportInput" type="file" accept=".json,application/json" hidden />
+      </div>
+    </header>
+
+    <!-- Barre de période et ajout rapide -->
+    <section class="controls-bar card" aria-label="Sélection du mois et ajout d'habitude">
+      <div class="period-controls">
+        <button id="prevMonthBtn" class="icon-btn" type="button" aria-label="Mois précédent" title="Mois précédent">
+          &#8249;
+        </button>
+        <select id="monthSelect" class="select-input" aria-label="Choisir le mois"></select>
+        <select id="yearSelect" class="select-input" aria-label="Choisir l'année"></select>
+        <button id="nextMonthBtn" class="icon-btn" type="button" aria-label="Mois suivant" title="Mois suivant">
+          &#8250;
+        </button>
+        <button id="todayBtn" class="btn btn-ghost" type="button">Aujourd'hui</button>
+      </div>
+
+      <form id="addHabitForm" class="add-habit-form" autocomplete="off">
+        <input
+          id="habitNameInput"
+          class="text-input"
+          type="text"
+          maxlength="80"
+          placeholder="Nouvelle habitude (ex. : Lire 20 min, Boire 1,5 L d'eau...)"
+          aria-label="Nom de la nouvelle habitude"
+          required
+        />
+        <button class="btn btn-primary" type="submit">+ Ajouter</button>
+      </form>
+    </section>
+
+    <!-- Statistiques mensuelles -->
+    <section class="stats-grid" aria-label="Statistiques mensuelles">
+      <article class="stat-card">
+        <span class="stat-label">Total accompli</span>
+        <strong id="statTotal" class="stat-value">0</strong>
+        <span id="statTotalSub" class="stat-sub">sur 0 case possible</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Taux de réussite</span>
+        <strong id="statRate" class="stat-value">0 %</strong>
+        <span id="statRateSub" class="stat-sub">pour le mois sélectionné</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Moyenne par jour</span>
+        <strong id="statAverage" class="stat-value">0</strong>
+        <span id="statAverageSub" class="stat-sub">habitudes / jour</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Meilleur(s) jour(s)</span>
+        <strong id="statBestDays" class="stat-value stat-value-sm">—</strong>
+        <span id="statBestDaysSub" class="stat-sub">Aucune donnée</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Série actuelle / Meilleure</span>
+        <strong id="statStreaks" class="stat-value">0 j / 0 j</strong>
+        <span class="stat-sub">jours consécutifs (&#8805; 1 habitude)</span>
+      </article>
+    </section>
+
+    <!-- Courbe mensuelle dynamique -->
+    <section class="card chart-section" aria-label="Courbe mensuelle des habitudes">
+      <div class="section-header">
+        <div>
+          <h2>Courbe mensuelle des habitudes</h2>
+          <p class="section-caption">Nombre d'habitudes accomplies jour par jour</p>
+        </div>
+        <span id="chartPeriodBadge" class="soft-badge"></span>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="habitsChart" aria-label="Graphique linéaire mensuel des habitudes"></canvas>
+      </div>
+    </section>
+
+    <!-- Grille / calendrier quotidien -->
+    <section class="card grid-section" aria-label="Grille mensuelle des habitudes">
+      <div class="section-header">
+        <div>
+          <h2>Grille du mois</h2>
+          <p class="section-caption">Cochez chaque habitude réalisée — sauvegarde et calculs instantanés</p>
+        </div>
+        <div class="grid-legend">
+          <span class="legend-item"><span class="legend-swatch swatch-today"></span>Aujourd'hui</span>
+          <span class="legend-item"><span class="legend-swatch swatch-weekend"></span>Week-end</span>
+        </div>
+      </div>
+
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="4" ry="4"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <path d="M9 15l2 2 4-4"></path>
+          </svg>
+        </div>
+        <h3>Aucune habitude enregistrée</h3>
+        <p>Ajoutez votre première habitude dans le champ ci-dessus pour démarrer votre tableau mensuel.</p>
+      </div>
+
+      <div id="gridContainer" class="table-scroll" hidden>
+        <table class="habit-table">
+          <thead id="habitTableHead"></thead>
+          <tbody id="habitTableBody"></tbody>
+          <tfoot id="habitTableFoot"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Détail par habitude -->
+    <section class="card breakdown-section" aria-label="Progression par habitude">
+      <div class="section-header">
+        <div>
+          <h2>Progression par habitude</h2>
+          <p class="section-caption">Taux de réussite individuel sur le mois affiché</p>
+        </div>
+        <span id="habitCountBadge" class="soft-badge">0 habitude</span>
+      </div>
+      <div id="habitBreakdownList" class="breakdown-list"></div>
+    </section>
+
+    <!-- Pied de page local -->
+    <footer class="app-footer">
+      <span id="storagePathInfo">Données enregistrées localement sur cet ordinateur.</span>
+    </footer>
+  </div>
+
+  <!-- Fenêtre modale de confirmation -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-card">
+      <h3 id="modalTitle">Confirmer l'action</h3>
+      <p id="modalMessage"></p>
+      <div class="modal-actions">
+        <button id="modalCancelBtn" class="btn btn-secondary" type="button">Annuler</button>
+        <button id="modalConfirmBtn" class="btn btn-danger" type="button">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification discrète -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../node_modules/chart.js/dist/chart.umd.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
