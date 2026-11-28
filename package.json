@@ -6,7 +6,18 @@
   "scripts": {
     "start": "electron .",
     "build:win": "electron-builder --win",
-    "build:portable": "electron-builder --win portable"
+    "build:portable": "electron-builder --win portable"},
+  "build": {
+    "win": {
+      "target": ["nsis", "portable"]
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ibrahimialae2006-gif",
+        "repo": "suivi-habitudes-desktop"
+      }
+    ]
   },
   "dependencies": {
     "chart.js": "^4.4.7"
